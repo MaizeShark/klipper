@@ -3206,6 +3206,55 @@ sensor_type: temperature_combined
 #   to combine (e.g. 5 degrees). To disable it, use a large value (e.g. 999.9)
 ```
 
+## Power monitoring
+
+### [ina226]
+
+TI INA226 I2C high-side current/voltage/power monitor. Reports bus voltage,
+shunt voltage, current and power at a configurable polling rate, and
+optionally shuts the printer down on out-of-range readings. Multiple
+instances may be defined with distinct names (e.g. `[ina226 psu]`,
+`[ina226 bed]`).
+
+```
+[ina226 my_monitor]
+shunt_resistance: 0.002
+#   The value of the external shunt resistor in ohms. Required.
+#max_current:
+#   Maximum expected current in amperes. Used to compute the chip's
+#   Current_LSB and Calibration register (datasheet eq. 1-2). Defaults
+#   to 81.92 mV / shunt_resistance (the shunt full-scale current).
+#   Lowering this improves resolution at the cost of clipping above
+#   the configured value.
+#i2c_address:
+#   Default is 64 (0x40). The INA226 supports 16 addresses (0x40-0x4F)
+#   selected via the A0/A1 strap pins.
+#i2c_mcu:
+#i2c_bus:
+#i2c_software_scl_pin:
+#i2c_software_sda_pin:
+#i2c_speed:
+#   See the "common I2C settings" section for a description of the
+#   above parameters.
+#averaging: 1
+#   Number of samples averaged in hardware. One of:
+#   1, 4, 16, 64, 128, 256, 512, 1024. Default is 1.
+#bus_conversion_time: 1.1
+#shunt_conversion_time: 1.1
+#   ADC conversion time in milliseconds for the bus and shunt
+#   measurements. One of: 0.140, 0.204, 0.332, 0.588, 1.1, 2.116,
+#   4.156, 8.244. Default is 1.1 ms (chip power-on default).
+#poll_interval: 1.0
+#   Seconds between successive register reads. Default is 1.0.
+#min_voltage:
+#max_voltage:
+#min_current:
+#max_current_limit:
+#   Optional protective bounds. If set, the printer is shut down when
+#   the corresponding measurement leaves the configured range. Bounds
+#   default to disabled.
+```
+
 ## Fans
 
 ### [fan]

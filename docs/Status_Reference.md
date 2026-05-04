@@ -285,6 +285,16 @@ object is available if any heater is defined):
   available to read, a temperature monitor may not be available and
   will return null in such case.
 
+## ina226
+
+The following information is available for each
+[ina226 ina226_name](Config_Reference.md#ina226) config section defined
+in printer.cfg:
+- `voltage`: The last bus voltage reading in volts.
+- `current`: The last current reading in amperes (signed).
+- `power`: The last power reading in watts.
+- `shunt_voltage`: The last shunt voltage reading in volts (signed).
+
 ## idle_timeout
 
 The following information is available in the
