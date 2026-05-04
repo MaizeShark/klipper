@@ -22,6 +22,7 @@ class PrinterSensorGeneric:
         self.last_temp = 0.
         self.measured_min = 99999999.
         self.measured_max = 0.
+        self.simulate = config.getboolean('simulate', False)
     def temperature_callback(self, read_time, temp):
         self.last_temp = temp
         if temp:
@@ -33,7 +34,7 @@ class PrinterSensorGeneric:
         return False, '%s: temp=%.1f' % (self.name, self.last_temp)
     def get_status(self, eventtime):
         return {
-            'temperature': round(self.last_temp, 2),
+            'temperature': 20 if self.simulate else round(self.last_temp, 2),
             'measured_min_temp': round(self.measured_min, 2),
             'measured_max_temp': round(self.measured_max, 2)
         }
