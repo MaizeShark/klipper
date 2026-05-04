@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Niclas Eisenhut
 #
 # This file may be distributed under the terms of the GNU GPLv3 license.
-import logging
+import logging, math
 from . import bus
 
 INA226_I2C_ADDR_DEFAULT = 0x40
@@ -57,9 +57,19 @@ class INA226:
         self.printer = config.get_printer()
         self.name = config.get_name().split()[-1]
         self.reactor = self.printer.get_reactor()
-        self.i2c = bus.MCU_I2C_from_config(
-            config, default_addr=INA226_I2C_ADDR_DEFAULT,
-            default_speed=100000)
+        self.simulate = config.getboolean('simulate', False)
+        if self.simulate:
+            self.i2c = None
+            config.get('i2c_mcu', None)
+            config.get('i2c_bus', None)
+            config.getint('i2c_address', None)
+            config.getint('i2c_speed', None)
+            config.get('i2c_software_scl_pin', None)
+            config.get('i2c_software_sda_pin', None)
+        else:
+            self.i2c = bus.MCU_I2C_from_config(
+                config, default_addr=INA226_I2C_ADDR_DEFAULT,
+                default_speed=100000)
 
         self.shunt_resistance = config.getfloat(
             'shunt_resistance', above=0.)
@@ -137,6 +147,14 @@ class INA226:
         return word - 0x10000 if word & 0x8000 else word
 
     def _handle_connect(self):
+        if self.simulate:
+            logging.info(
+                "ina226 %s: SIMULATE mode (no I2C); calib=0x%04x"
+                " current_lsb=%.6f A power_lsb=%.6f W",
+                self.name, self.calibration,
+                self.current_lsb, self.power_lsb)
+            self.reactor.update_timer(self.sample_timer, self.reactor.NOW)
+            return
         try:
             self._write_reg(REG_CONFIG, CONFIG_RST)
             self.reactor.pause(self.reactor.monotonic() + 0.001)
@@ -183,6 +201,14 @@ class INA226:
                 % (self.name, self.current, self.max_current_limit))
 
     def _sample(self, eventtime):
+        if self.simulate:
+            t = eventtime
+            self.voltage = 24.0 + 0.15 * math.sin(t * 0.5)
+            self.current = 1.5 + 0.8 * math.sin(t * 0.31 + 1.0)
+            self.shunt_voltage = self.current * self.shunt_resistance
+            self.power = self.voltage * self.current
+            self._check_bounds()
+            return eventtime + self.poll_interval
         try:
             shunt_raw = self._to_signed(self._read_reg(REG_SHUNT))
             bus_raw = self._read_reg(REG_BUS)
